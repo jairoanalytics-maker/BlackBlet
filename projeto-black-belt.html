@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto Black Belt – Manutenção de empilhadeiras</title>
+<meta name="theme-color" content="#F5F8FC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Versão light: papel gelo #F5F8FC, tinta marinho #0A1A30, azuis #15345D #2F6FB8 #63A4E0 #9DC9F0 #DAEDFC; Inter fina + Instrument Serif itálica nos destaques. */
+:root{color-scheme:light;--bg:#F5F8FC;--paper:#FFFFFF;--line:rgba(16,42,80,.09);--line2:rgba(16,42,80,.16);--ink:#0A1A30;--body:#33445C;--mute:#5E6E85;--soft:#8193AB;--a1:#2F6FB8;--a2:#15345D;--glow:#63A4E0;--ice:#DAEDFC;--ok:#178A55;--bad:#D4553F;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --sh1:0 1px 2px rgba(16,42,80,.04),0 10px 30px -14px rgba(16,42,80,.14);--sh2:0 2px 4px rgba(16,42,80,.05),0 24px 50px -18px rgba(16,42,80,.22)}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:90px;background:var(--bg)}
+body{margin:0;background:transparent;color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(16,42,80,.07) 1px,transparent 1.2px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent)}
+::selection{background:var(--ice);color:var(--ink)}a{color:inherit;text-decoration:none}
+h1,h2,h3{font-weight:300;letter-spacing:-.035em;margin:0;text-wrap:balance}
+em.s{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
+.grad{background:linear-gradient(95deg,#15345D 0%,#2F6FB8 55%,#63A4E0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3.6vw,18px);position:relative}
+.sec{padding:clamp(64px,7.5vw,108px) 0;border-top:1px solid var(--line)}
+.eb{display:inline-flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:10px;font:500 12.5px var(--mono);color:var(--a1);border:1px solid rgba(47,111,184,.2);background:rgba(218,237,252,.55);padding:6px 14px 6px 10px;border-radius:999px}
+.eb i{width:6px;height:6px;background:var(--a1);transform:rotate(45deg)}.eb b{font-weight:500;color:#9DB0C6}
+.sh{max-width:760px;margin-bottom:clamp(36px,5vw,56px)}.sh h2{font-size:clamp(32px,3.8vw,50px);line-height:1.06;margin-top:18px}.sh p{color:var(--mute);font-size:16.5px;margin:18px 0 0;max-width:640px}
+.card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--sh1)}
+.card:hover{box-shadow:var(--sh2);border-color:rgba(47,111,184,.2)}
+.rv{opacity:0;transform:translateY(22px);filter:blur(8px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.16,1,.3,1),filter .9s,box-shadow .35s,border-color .35s;transition-delay:var(--d,0s),var(--d,0s),var(--d,0s),0s,0s}.rv.on{opacity:1;transform:none;filter:none}
+.lbl{font:500 11px var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none;filter:none}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;width:min(1010px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid var(--line);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 12px 34px -12px rgba(16,42,80,.2)}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap;padding-right:6px}
+.av{width:38px;height:38px;flex:none;border-radius:50%;padding:2px;background:conic-gradient(#63A4E0,#DAEDFC,#2F6FB8,#63A4E0)}
+.av b{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#3F86D0,#15345D 78%);font:italic 400 18px/1 var(--serif);color:#fff}
+.logo span{display:flex;flex-direction:column;line-height:1.15}.logo span b{font-weight:600;font-size:14px}.logo small{font:500 10.5px var(--mono);color:var(--soft)}
+.links{display:flex;gap:2px;font-size:13.5px;overflow-x:auto;scrollbar-width:none}
+.links a{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;color:var(--mute);white-space:nowrap;transition:color .25s,background .25s}
+.links a em{font:500 9.5px var(--mono);font-style:normal;color:var(--glow)}
+.links a:hover{color:var(--ink);background:rgba(47,111,184,.07)}
+.links a.act{color:#fff;background:var(--ink)}.links a.act em{color:var(--ice)}
+@media(max-width:860px){.logo span{display:none}.links a em{display:none}}
+</style>
+<nav class="nav" aria-label="Seções">
+  <a class="logo" href="#topo"><i class="av"><b>J</b></i><span><b>Jairo Natanael</b><small>Case · Black Belt DMAIC</small></span></a>
+  <div class="links">
+    <a href="#resultados"><em>00</em>Resultados</a>
+    <a href="#define"><em>01</em>Define</a>
+    <a href="#measure"><em>02</em>Measure</a>
+    <a href="#analyse"><em>03</em>Analyse</a>
+    <a href="#improve"><em>04</em>Improve</a>
+    <a href="#control"><em>05</em>Control</a>
+  </div>
+</nav>
+
+<style>
+.hero{position:relative;min-height:min(92svh,980px);background:linear-gradient(160deg,#F5F8FC 0%,#E6F1FC 55%,#CFE4F8 100%);display:flex;flex-direction:column;overflow:hidden}
+.mesh{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}.mesh.ready{opacity:.9}
+.nogl{background:linear-gradient(160deg,#F5F8FC 0%,#DAEDFC 50%,#9DC9F0 85%,#63A4E0 100%)}
+.veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(62% 70% at 26% 52%,rgba(245,248,252,.92),rgba(245,248,252,.4) 55%,transparent 80%),linear-gradient(transparent 68%,var(--bg))}
+.hc{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(28px,5vw,64px);align-items:center;padding-top:130px;padding-bottom:90px}
+.hc h1{font-size:clamp(42px,6.2vw,82px);line-height:1.01;margin-top:22px;color:var(--ink)}
+.hc .lead{color:#3E4F66;font-size:clamp(16px,1.4vw,18.5px);max-width:600px;margin:24px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);color:#2A3B55;background:rgba(255,255,255,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.seal{padding:30px 28px;text-align:center;backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.9);box-shadow:0 30px 70px -24px rgba(21,52,93,.35),inset 0 1px 0 #fff}
+.seal .big{font-weight:200;font-size:clamp(76px,9vw,128px);line-height:1;letter-spacing:-.06em}
+.seal p{margin:10px 0 0;color:var(--mute)}
+.seal .ok{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:7px 14px;border-radius:999px;border:1px solid rgba(23,138,85,.22);background:rgba(23,138,85,.08);font:500 12px var(--mono);color:#0F6A40}
+.seal .ok i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(23,138,85,.15)}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:22px;border-top:1px solid var(--line)}
+.meta div{padding:14px 4px 0;text-align:left}.meta b{display:block;font-weight:500;font-size:14px;margin-top:3px}
+@media(max-width:900px){.hc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="hero" id="topo">
+  <canvas class="mesh" id="mesh" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="wrap hc">
+    <div>
+      <span class="eb"><i></i>Projeto Black Belt <b>·</b> Lean Six Sigma <b>·</b> DMAIC</span>
+      <h1>Mais empilhadeiras <em class="s grad">rodando</em>.<br>Menos desconto no <em class="s">contrato</em>.</h1>
+      <p class="lead">Como a manutenção das 35 empilhadeiras de um centro de distribuição saiu da pior disponibilidade da rede e bateu todas as metas, com dados, causa raiz e controle.</p>
+      <div class="chips"><span>Disponibilidade</span><span>MTTR · MTBF</span><span>Stress test</span><span>Pareto</span><span>Ishikawa</span><span>PDCA</span><span>Power BI</span></div>
+    </div>
+    <div class="card seal rv">
+      <div class="lbl">Resultado do projeto</div>
+      <div class="big grad" data-count="100" data-suf="%">0%</div>
+      <p>dos objetivos atingidos: 2 de 2 objetivos principais e 4 de 4 indicadores parciais na meta.</p>
+      <span class="ok"><i></i>Projeto concluído</span>
+      <div class="meta">
+        <div><span class="lbl">Líder</span><b>Jairo Natanael</b></div>
+        <div><span class="lbl">Operação</span><b>Centro de distribuição</b></div>
+        <div><span class="lbl">Escopo</span><b>35 máquinas</b></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.res .card{padding:24px 22px 24px;display:flex;flex-direction:column;gap:10px}
+.res .card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#15345D,#63A4E0);opacity:.85}
+.res .card.feat{background:linear-gradient(160deg,#15345D,#0A1A30);border-color:transparent;color:#fff}
+.res .card.feat::before{background:linear-gradient(90deg,#63A4E0,#DAEDFC)}
+.res .card.feat .lbl,.res .card.feat p{color:#A9BCD3}.res .card.feat .v small{color:#A9BCD3}.res .card.feat .was{color:#8FA5BF;border-color:rgba(255,255,255,.12)}
+.res .v{white-space:nowrap;font-weight:300;font-size:clamp(34px,3.4vw,50px);letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.res .v small{font-size:.5em;letter-spacing:-.01em;color:var(--mute);margin-left:2px}
+.res h3{font-size:15.5px;font-weight:500;letter-spacing:-.01em}
+.res p{margin:0;color:var(--mute);font-size:14px}
+.res .was{margin-top:auto;font:500 11.5px var(--mono);color:var(--soft);padding-top:10px;border-top:1px solid var(--line)}
+.res .was b{color:var(--ok);font-weight:500}.res .feat .was b{color:#7FE0A8}
+@media(max-width:1000px){.res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.res{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="resultados">
+  <div class="wrap">
+    <div class="sh rv"><span class="eb"><i></i>00 <b>·</b> Resultados alcançados</span>
+      <h2>Todas as metas <em class="s grad">batidas</em>.</h2>
+      <p>O projeto fechou com os dois objetivos e os quatro indicadores parciais na meta definida no contrato de melhoria.</p></div>
+    <div class="res">
+      <div class="card rv"><span class="lbl">Objetivo 1</span><div class="v">≥ <span data-count="98" data-suf="%">0%</span></div><h3>Disponibilidade</h3><p>Das empilhadeiras da Unidade A, antes a pior unidade da rede.</p><div class="was">antes 96,1% · meta 98% <b>✔</b></div></div>
+      <div class="card rv" style="--d:.08s"><span class="lbl">Objetivo 2</span><div class="v">−<span data-count="50" data-suf="%">0%</span><small>ou mais</small></div><h3>Desconto de stress test</h3><p>De R$ 17,8 mil para R$ 8,9 mil por mês ou menos.</p><div class="was">meta −50% <b>✔</b></div></div>
+      <div class="card rv" style="--d:.16s"><span class="lbl">Indicadores parciais</span><div class="v"><span data-count="4">0</span><small>de 4</small></div><h3>MTTR, MTBF, retrabalho e registro</h3><p>Reparo mais rápido, menos quebras e dados confiáveis.</p><div class="was">todos na meta <b>✔</b></div></div>
+      <div class="card feat rv" style="--d:.24s"><span class="lbl">Impacto financeiro</span><div class="v"><small style="margin:0 4px 0 0">R$</small><span data-count="107">0</span><small>mil/ano</small></div><h3>Ganho anual estimado</h3><p>Pela redução do desconto contratual, como previsto no Define.</p><div class="was">estimativa do projeto</div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.ctx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.ctx .txt p{color:var(--body);margin:0 0 16px}.ctx .txt strong{color:var(--ink);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpis .card{padding:20px}.kpis b{display:block;font-weight:300;font-size:clamp(28px,2.8vw,38px);letter-spacing:-.04em;line-height:1.1;color:var(--bad)}
+.kpis span{display:block;color:var(--mute);font-size:13.5px;margin-top:6px}
+.goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:40px}
+.goals .card{padding:20px;background:linear-gradient(180deg,#fff,#F3F8FE)}.goals h3{font-size:16px;font-weight:500;margin:6px 0}.goals p{margin:0;color:var(--mute);font-size:14px}
+.sipoc{display:flex;gap:8px;overflow-x:auto;margin-top:40px;padding:4px 2px 10px;counter-reset:p}
+.sipoc div{flex:1 0 150px;padding:16px;border-radius:16px;border:1px solid var(--line);background:#fff;box-shadow:var(--sh1);position:relative}
+.sipoc div b{display:inline-block;font:500 11px var(--mono);color:var(--a1);background:rgba(218,237,252,.7);padding:2px 8px;border-radius:999px}.sipoc div span{display:block;font-weight:500;font-size:14.5px;margin-top:8px;line-height:1.35}
+.sipoc div small{display:block;color:var(--soft);font-size:12.5px;margin-top:6px;line-height:1.4}
+@media(max-width:860px){.ctx,.goals{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="define">
+  <div class="wrap">
+    <div class="sh rv"><span class="eb"><i></i>01 <b>·</b> Define</span>
+      <h2>Máquina parada <em class="s">vira desconto</em>.</h2>
+      <p>Pelo contrato, toda empilhadeira reprovada no checklist ou com horímetro abaixo de 24 h gera desconto na quinzena: o chamado stress test.</p></div>
+    <div class="ctx">
+      <div class="txt rv">
+        <p>A prestadora de manutenção cuida das <strong>35 empilhadeiras</strong> que operam no centro de distribuição (Unidade A). A unidade era a que mais abria ordens de serviço na rede e, ao mesmo tempo, a de pior desempenho: as máquinas paravam com frequência, demoravam a voltar e o desconto crescia.</p>
+        <p>Só a 1ª quinzena de dezembro custou <strong>R$ 91,7 mil</strong>. O projeto atacou as causas das quebras e da demora no reparo, do checklist diário do operador até a liberação da máquina, com foco no modelo crítico da frota, o <strong>Modelo A</strong>.</p>
+        <p style="color:var(--mute);font-size:14px">Fora do escopo: outras filiais, frota de veículos, regra do stress test e troca da frota.</p>
+      </div>
+      <div class="kpis">
+        <div class="card rv"><b>R$ 214 mil</b><span>em descontos de stress test em 2026</span></div>
+        <div class="card rv" style="--d:.06s"><b>96,1%</b><span>de disponibilidade, a pior entre as unidades da rede</span></div>
+        <div class="card rv" style="--d:.12s"><b style="color:var(--ink)">2.280</b><span>OS executadas em 2026, o maior volume da rede</span></div>
+        <div class="card rv" style="--d:.18s"><b>59%</b><span>do desconto da rede na 1ª quinzena de dez/26</span></div>
+      </div>
+    </div>
+    <div class="sipoc rv" aria-label="Processo de manutenção">
+      <div><b>P1</b><span>Checklist e identificação da falha</span><small>Operadores do CD</small></div>
+      <div><b>P2</b><span>Abertura e priorização da OS</span><small>Oficina · sistema de OS</small></div>
+      <div><b>P3</b><span>Diagnóstico e espera de peça</span><small>Almoxarifado</small></div>
+      <div><b>P4</b><span>Execução do reparo</span><small>Plano dos fabricantes</small></div>
+      <div><b>P5</b><span>Encerramento e liberação</span><small>Horímetro atualizado no sistema</small></div>
+    </div>
+    <div class="goals">
+      <div class="card rv"><span class="lbl">Objetivo 1</span><h3>Disponibilidade de 96,1% para 98%</h3><p>Em 6 meses, nas 35 empilhadeiras da Unidade A.</p></div>
+      <div class="card rv" style="--d:.06s"><span class="lbl">Objetivo 2</span><h3>Desconto de stress test −50%</h3><p>De R$ 17,8 mil para R$ 8,9 mil por mês em média.</p></div>
+      <div class="card rv" style="--d:.12s"><span class="lbl">Indicadores parciais</span><h3>MTTR, MTBF, retrabalho, OS &lt; 5 min</h3><p>3h30 · 200 h · 30% · abaixo de 2%.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{padding:24px}
+.panel h3{font-size:18px;font-weight:500;letter-spacing:-.015em;margin:6px 0 4px}
+.panel .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.8em;gap:12px;align-items:center;font-size:13.5px}
+.bar>span:first-child{color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t{height:12px;border-radius:999px;background:rgba(16,42,80,.06);overflow:hidden}
+.bar .f{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#BFDCF5,#63A4E0);transition:width 1.2s cubic-bezier(.16,1,.3,1)}
+.bar.hi .f{background:linear-gradient(90deg,#2F6FB8,#15345D)}.bar.bad .f{background:linear-gradient(90deg,#F5B9AD,var(--bad))}
+.bar>span:last-child{font:500 12px var(--mono);color:var(--a2);text-align:right;font-variant-numeric:tabular-nums}
+.note{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);color:#4A5B72;font-size:14px}
+.note b{color:var(--ink);font-weight:600}
+.chart{width:100%;height:240px;display:block}
+.disc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:6px}
+.disc div{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.disc i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--bad),#F5C3B8);min-height:2px;height:0;transition:height 1.2s cubic-bezier(.16,1,.3,1)}
+.disc i.z{background:rgba(16,42,80,.1)}
+.disc span{font:500 10.5px var(--mono);color:var(--soft)}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.lessons .card{padding:22px}.lessons b{display:block;font-weight:300;font-size:32px;letter-spacing:-.04em;line-height:1.1}
+.lessons p{margin:8px 0 0;color:var(--mute);font-size:14px}
+@media(max-width:900px){.grid2,.lessons{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="measure">
+  <div class="wrap">
+    <div class="sh rv"><span class="eb"><i></i>02 <b>·</b> Measure</span>
+      <h2>Um modelo, <em class="s grad">84%</em> do tempo parado.</h2>
+      <p>Dados de 2026 do BI (MTBF, MTTR, stress test e estoque) e do sistema de gestão de manutenção (2.901 OS, raio-X de retrabalho e plano preventivo) mostraram onde o problema estava concentrado.</p></div>
+    <div class="grid2">
+      <div class="card panel rv"><span class="lbl">Pareto por modelo</span><h3>Horas indisponíveis em 2026</h3><p class="sub">Total de 12.386 h paradas</p>
+        <div class="bars" data-bars='[["Modelo A",10350,"hi"],["Modelo B",1252],["Modelo C",397],["Modelo D",216],["Modelo E",159],["Modelo F",8]]' data-unit=" h"></div>
+        <p class="note"><b>Modelo A:</b> 69% das OS, MTTR de 6h34, quebra a cada 89 h e disponibilidade de 93,15%. Os demais modelos ficam entre 97,9% e 99,5%.</p></div>
+      <div class="card panel rv" style="--d:.08s"><span class="lbl">Piores máquinas e serviços</span><h3>Horas paradas por placa</h3><p class="sub">Três placas somam 2.453 h</p>
+        <div class="bars" data-bars='[["EMP-01",1169,"bad"],["EMP-02",645,"bad"],["EMP-03",639,"bad"],["EMP-04",355],["EMP-05",337]]' data-unit=" h"></div>
+        <h3 style="margin-top:22px">Horas paradas por serviço</h3><p class="sub">Garfos levam em média 12h17 por reparo</p>
+        <div class="bars" data-bars='[["Garfos",787,"hi"],["Pneu",727],["Limpador",487],["Revisão geral",379],["Sinistros",231]]' data-unit=" h"></div></div>
+      <div class="card panel rv"><span class="lbl">Estabilidade</span><h3>Disponibilidade mensal</h3><p class="sub">Linha tracejada: meta de 98%</p>
+        <svg class="chart" id="avail" role="img" aria-label="Disponibilidade mensal em 2026, com queda para 79% em julho"></svg>
+        <p class="note"><b>Processo instável:</b> queda para 79% em julho e máquina parada em todas as quinzenas do ano.</p></div>
+      <div class="card panel rv" style="--d:.08s"><span class="lbl">Estabilidade</span><h3>Desconto de stress test por mês</h3><p class="sub">Pico de R$ 91,7 mil na 1ª quinzena de dezembro (até 11/12)</p>
+        <div class="disc" id="disc"></div>
+        <h3 style="margin-top:24px">MTTR por filial</h3><p class="sub">A Unidade A tinha o maior tempo de reparo do grupo</p>
+        <div class="bars" data-bars='[["Unidade A",5.43,"bad"],["Unidade B",3.94],["Unidade C",3.67],["Unidade D",2.67],["Unidade E",2.1],["Unidade F",1.41],["Unidade G",1.05]]' data-unit=" h" data-dec="2"></div></div>
+    </div>
+    <div class="lessons">
+      <div class="card rv"><b class="grad">1.000 h × 89 h</b><p>O plano preventivo do Modelo A previa revisão a cada 1.000 h, mas a máquina falhava a cada 89 h: 10,9 corretivas por preventiva.</p></div>
+      <div class="card rv" style="--d:.06s"><b class="grad">24,3 h × 3,0 h</b><p>A OS levava 24,3 h para encerrar e só 3 h de execução. A maior parte do tempo era espera.</p></div>
+      <div class="card rv" style="--d:.12s"><b style="color:var(--bad)">62,9%</b><p>de retrabalho: as OS se repetiam na mesma placa em até 30 dias, e 49 de 51 placas eram reincidentes.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.ish{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ish .card{padding:20px}.ish h3{font-size:16px;font-weight:500;margin:6px 0 10px}
+.ish ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.ish li{font-size:14px;color:var(--body);padding-left:16px;position:relative}
+.ish li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;background:var(--glow);transform:rotate(45deg)}
+.effect{margin-top:12px;padding:18px 22px;border-radius:18px;border:1px solid rgba(212,85,63,.22);background:linear-gradient(90deg,rgba(212,85,63,.09),rgba(212,85,63,.03));color:#8A3324;font-size:15px}
+.effect b{font-weight:600;color:#6E2416}
+.hyp{margin-top:16px;display:grid;gap:8px}
+.hyp div{display:grid;grid-template-columns:3.2em minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding:14px 18px;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:var(--sh1);font-size:14px}
+.hyp div.h{background:none;border-color:transparent;box-shadow:none;padding-block:0}
+.hyp b{font:500 12px var(--mono);color:var(--a1);background:rgba(218,237,252,.7);border-radius:8px;padding:3px 0;text-align:center}.hyp span{color:#4A5B72}.hyp strong{font-weight:500}
+@media(max-width:900px){.ish{grid-template-columns:minmax(0,1fr)}.hyp div{grid-template-columns:3em minmax(0,1fr)}.hyp div span{grid-column:2}.hyp div.h{display:none}}
+</style>
+<section class="sec" id="analyse">
+  <div class="wrap">
+    <div class="sh rv"><span class="eb"><i></i>03 <b>·</b> Analyse</span>
+      <h2>Por que a máquina <em class="s">não voltava</em>?</h2>
+      <p>As causas levantadas com os dados foram organizadas no Ishikawa e viraram hipóteses testáveis.</p></div>
+    <div class="ish">
+      <div class="card rv"><span class="lbl">Método</span><h3>Plano que não acompanha a realidade</h3><ul><li>Preventiva do Modelo A a cada 1.000 h</li><li>10,9 corretivas por preventiva</li><li>Reparo sem causa raiz (62,9% de retrabalho)</li></ul></div>
+      <div class="card rv" style="--d:.06s"><span class="lbl">Material</span><h3>Falta de peça na filial</h3><ul><li>Menor estoque da rede: R$ 14 mil, 202 itens</li><li>Stock OK de 80,5% (média da rede 94,9%)</li><li>Cerca de R$ 6 de estoque por OS</li></ul></div>
+      <div class="card rv" style="--d:.12s"><span class="lbl">Medição</span><h3>Dados que escondiam o problema</h3><ul><li>Horímetro errado em 5 de 15 máquinas</li><li>10% das OS fechadas em menos de 5 min</li><li>Custos de manutenção não lançados</li></ul></div>
+      <div class="card rv"><span class="lbl">Mão de obra / operação</span><h3>Dano operacional</h3><ul><li>156 OS de sinistro ou avaria</li><li>Dano em garfos: 787 h paradas</li></ul></div>
+      <div class="card rv" style="--d:.06s"><span class="lbl">Máquina</span><h3>Ativos críticos</h3><ul><li>Garfos com reparo médio de 12 h</li><li>EMP-01 com 81% de disponibilidade, quebra a cada 34 h</li></ul></div>
+      <div class="card panel rv" style="--d:.12s;padding:20px"><span class="lbl">Estoque por OS executada</span>
+        <div class="bars" style="margin-top:12px" data-bars='[["Unidade D",306],["Unidade G",191],["Unidade B",155],["Unidade F",151],["Unidade C",68],["Unidade A",6,"bad"]]' data-pre="R$ "></div></div>
+    </div>
+    <div class="effect rv"><b>Efeito:</b> disponibilidade de 96,1% e R$ 214 mil em descontos de stress test em 2026.</div>
+    <div class="hyp">
+      <div class="h lbl"><span></span><span>Hipótese</span><span>Evidência</span><span>Como foi validada</span></div>
+      <div class="rv"><b>H1</b><strong>Preventiva do Modelo A longa demais</strong><span>MTBF 89 h vs plano 1.000 h</span><span>Piloto de preventiva a cada 250 h</span></div>
+      <div class="rv"><b>H2</b><strong>Falta de peça aumenta o MTTR</strong><span>R$ 6 de estoque por OS; Stock OK 80,5%</span><span>Folha de coleta da espera por peça em 20 OS</span></div>
+      <div class="rv"><b>H3</b><strong>Horímetro errado distorce o plano</strong><span>5 de 15 inconsistentes</span><span>Auditoria das 35 máquinas</span></div>
+      <div class="rv"><b>H4</b><strong>Reparo sem causa raiz gera retrabalho</strong><span>62,9% de reincidência em 30 dias</span><span>Causa raiz obrigatória no fechamento</span></div>
+      <div class="rv"><b>H5</b><strong>Dano operacional em garfos e avarias</strong><span>156 OS de sinistro; garfos 787 h</span><span>5 porquês em 6 casos e treinamento</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tl{position:relative;display:grid;gap:14px;padding-left:34px}
+.tl::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:rgba(16,42,80,.1);border-radius:2px}
+.tl .fill{position:absolute;left:9px;top:6px;width:2px;height:0;background:linear-gradient(180deg,var(--a2),var(--glow));border-radius:2px}
+.st{position:relative;padding:20px 22px;overflow:visible}
+.st::before{content:"";position:absolute;left:-31px;top:26px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--a1);box-shadow:0 0 0 4px rgba(47,111,184,.12)}
+.st .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.st .top b{font:500 12px var(--mono);color:var(--a1)}.st h3{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.st p{margin:8px 0 0;color:var(--mute);font-size:14.5px}
+.st .tag{margin-left:auto;font:500 11px var(--mono);color:#0F6A40;border:1px solid rgba(23,138,85,.22);background:rgba(23,138,85,.07);padding:3px 10px;border-radius:999px}
+.pdca{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+.pdca .card{padding:20px}.pdca h3{font-size:16px;font-weight:500;margin:6px 0 12px}
+.pdca dl{margin:0;display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:6px 10px;font-size:13.5px}
+.pdca dt{font:500 11px var(--mono);color:var(--a1);padding-top:2px}.pdca dd{margin:0;color:#4A5B72}
+@media(max-width:900px){.pdca{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="improve">
+  <div class="wrap">
+    <div class="sh rv"><span class="eb"><i></i>04 <b>·</b> Improve</span>
+      <h2>Seis mudanças, testadas <em class="s grad">em campo</em>.</h2>
+      <p>Cada mudança tinha uma predição e foi testada em escala crescente com ciclos PDCA antes de virar padrão.</p></div>
+    <div class="tl" id="tl"><i class="fill" id="tlf"></i>
+      <div class="card st rv"><div class="top"><b>S1</b><h3>Preventiva do Modelo A a cada 250 h</h3><span class="tag">MTBF ↑ · retrabalho ↓</span></div><p>Com checklist de garfos, pneus e limpador, os itens que mais paravam a máquina.</p></div>
+      <div class="card st rv"><div class="top"><b>S2</b><h3>Estoque mínimo das 20 peças críticas</h3><span class="tag">MTTR ↓</span></div><p>Kit de peças que mais param o Modelo A disponível na filial, sem espera por reposição.</p></div>
+      <div class="card st rv"><div class="top"><b>S3</b><h3>Horímetros corrigidos e auditados</h3><span class="tag">Plano confiável</span></div><p>Correção no sistema e auditoria semanal para o plano preventivo disparar na hora certa.</p></div>
+      <div class="card st rv"><div class="top"><b>S4</b><h3>OS só fecha com causa raiz</h3><span class="tag">Dados confiáveis</span></div><p>Bloqueio do fechamento em menos de 5 minutos e registro obrigatório da causa.</p></div>
+      <div class="card st rv"><div class="top"><b>S5</b><h3>Plano para EMP-01, EMP-02 e EMP-03</h3><span class="tag">Horas paradas ↓</span></div><p>Reforma ou substituição das três máquinas que somavam 2.453 h paradas.</p></div>
+      <div class="card st rv"><div class="top"><b>S6</b><h3>Treinamento de operadores</h3><span class="tag">Avarias ↓</span></div><p>Uso correto dos garfos e prevenção de avarias na operação do CD.</p></div>
+    </div>
+    <div class="pdca">
+      <div class="card rv"><span class="lbl">PDCA 1</span><h3>Preventiva de 250 h</h3><dl><dt>Plan</dt><dd>5 Modelo A piloto, incluindo a EMP-01</dd><dt>Study</dt><dd>MTBF e disponibilidade das piloto contra as demais</dd><dt>Act</dt><dd>Ampliado para a frota Modelo A</dd></dl></div>
+      <div class="card rv" style="--d:.06s"><span class="lbl">PDCA 2</span><h3>Kit de estoque mínimo</h3><dl><dt>Plan</dt><dd>Peças críticas do Modelo A na filial</dd><dt>Study</dt><dd>MTTR e tempo de espera por peça</dd><dt>Act</dt><dd>Lista de estoque mínimo padronizada</dd></dl></div>
+      <div class="card rv" style="--d:.12s"><span class="lbl">PDCA 3</span><h3>Registro da OS</h3><dl><dt>Plan</dt><dd>Horímetros e regra de fechamento</dd><dt>Study</dt><dd>% de OS &lt; 5 min e aderência do plano</dd><dt>Act</dt><dd>Procedimento de OS padronizado</dd></dl></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tbl{padding:8px 0 0}
+.tbl table{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font:500 11px var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:14px 22px;border-bottom:1px solid var(--line)}
+.tbl td{padding:16px 22px;border-bottom:1px solid rgba(16,42,80,.06);font-variant-numeric:tabular-nums;transition:background .25s}
+.tbl tbody tr:hover td{background:rgba(218,237,252,.35)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{font-weight:500}.tbl td:nth-child(2),.tbl td:nth-child(3){color:var(--mute)}
+.tbl td:last-child{color:var(--ok);font-weight:600;white-space:nowrap}
+.std{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.std .card{padding:20px}.std h3{font-size:16px;font-weight:500;margin:6px 0 8px}.std p{margin:0;color:var(--mute);font-size:14px}
+@media(max-width:900px){.std{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tbl table{font-size:14px}.tbl thead{display:none}.tbl tr{display:grid;padding:12px 18px;border-bottom:1px solid var(--line)}.tbl td{display:flow-root;border:0;padding:3px 0 3px 8em}.tbl td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;font:500 11px var(--mono);color:var(--soft);text-transform:uppercase;padding-top:3px}}
+</style>
+<section class="sec" id="control">
+  <div class="wrap">
+    <div class="sh rv"><span class="eb"><i></i>05 <b>·</b> Control</span>
+      <h2>Do antes <em class="s">ao depois</em>.</h2>
+      <p>Os seis indicadores do contrato fecharam na meta, e os novos padrões ficaram em uso com acompanhamento mensal.</p></div>
+    <div class="card tbl rv">
+      <table>
+        <thead><tr><th>Indicador</th><th>Antes (2026)</th><th>Meta</th><th>Resultado final</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="std">
+      <div class="card rv"><span class="lbl">Padronizar</span><h3>Novos padrões</h3><p>Plano preventivo do Modelo A, procedimento de abertura e fechamento de OS e lista de estoque mínimo.</p></div>
+      <div class="card rv" style="--d:.06s"><span class="lbl">Controlar</span><h3>Acompanhamento no BI</h3><p>Carta de controle mensal da disponibilidade e do desconto quinzenal, filtrada para a Unidade A.</p></div>
+      <div class="card rv" style="--d:.12s"><span class="lbl">Sustentar</span><h3>Rotina da equipe</h3><p>Reunião quinzenal da equipe e auditoria mensal de horímetro e estoque.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.end{position:relative;overflow:hidden;text-align:center;padding:clamp(80px,10vw,140px) 0;border-top:1px solid var(--line)}
+.end .mesh.ready{opacity:.85}
+.end .veil{background:radial-gradient(55% 70% at 50% 50%,rgba(245,248,252,.9),rgba(245,248,252,.35) 60%,transparent 85%),linear-gradient(var(--bg),transparent 25%)}
+.end h2{position:relative;font-size:clamp(36px,4.8vw,64px);line-height:1.04}
+.end p{position:relative;color:#3E4F66;max-width:560px;margin:20px auto 0}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 26px;border-radius:999px;background:var(--ink);color:#fff;font-weight:500;font-size:15px;margin-top:30px;box-shadow:0 10px 30px -10px rgba(10,26,48,.5);transition:box-shadow .3s,transform .3s}
+.btn:hover{box-shadow:0 16px 44px -10px rgba(47,111,184,.6);transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--a1);outline-offset:3px}
+footer{padding:26px 0 40px;color:var(--soft);font:500 12px var(--mono);text-align:center;line-height:1.8}
+</style>
+<section class="end">
+  <canvas class="mesh" id="mesh2" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="wrap">
+    <span class="eb" style="position:relative;background:rgba(255,255,255,.7)"><i></i>Projeto concluído</span>
+    <h2 style="margin-top:20px">Confiabilidade na operação.<br><em class="s grad">Decisões com dados.</em></h2>
+    <p>Disponibilidade na meta, desconto reduzido pela metade e um processo de manutenção que agora se mede e se controla.</p>
+    <a class="btn" href="https://jairoanalytics-maker.github.io/jaironatanael/">Ver o portfólio completo <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+  </div>
+</section>
+<footer>Jairo Natanael · Projeto Black Belt Lean Six Sigma · Manutenção de empilhadeiras · 2026<br>Nomes de empresas, unidades e equipamentos foram substituídos por nomes genéricos.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=(n,d=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* tabela de resultados */
+const rows=[['Disponibilidade','96,12%','98%','≥ 98% ✔'],['Desconto stress test','R$ 17,8 mil/mês','−50%','≤ R$ 8,9 mil/mês ✔'],['MTTR','5h26','3h30','≤ 3h30 ✔'],['MTBF','134 h','200 h','≥ 200 h ✔'],['Retrabalho 30 dias','62,9%','30%','≤ 30% ✔'],['OS < 5 min','10%','< 2%','< 2% ✔']];
+const H=['Indicador','Antes (2026)','Meta','Resultado final'];
+const esc=s=>s.replace(/</g,'&lt;');
+$('#tb').innerHTML=rows.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${H[i]}">${esc(c)}</td>`).join('')+'</tr>').join('');
+
+/* barras */
+$$('[data-bars]').forEach(el=>{
+  const d=JSON.parse(el.dataset.bars),max=Math.max(...d.map(x=>x[1])),u=el.dataset.unit||'',p=el.dataset.pre||'',dec=+(el.dataset.dec||0);
+  el.innerHTML=d.map(([n,v,c])=>`<div class="bar ${c||''}"><span>${n}</span><span class="t"><i class="f" data-w="${Math.max(v/max*100,1)}"></i></span><span>${p}${fmt(v,dec)}${u}</span></div>`).join('');
+});
+
+/* desconto mensal */
+const M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const D=[37898,44271,9566,0,0,18766,0,0,0,11968,0,91715];
+$('#disc').innerHTML=D.map((v,i)=>`<div title="${M[i]}: R$ ${fmt(v)}"><i class="${v?'':'z'}" data-h="${v?Math.max(v/91715*100,3):2}"></i><span>${M[i]}</span></div>`).join('');
+
+/* gráfico de disponibilidade */
+const A=[99.13,97.95,98.48,98.67,96.05,95.56,79.24,97.71,98.57,98.87,96.89,96.48];
+const svg=$('#avail');
+function draw(){
+  const w=svg.clientWidth,h=240,pl=40,pr=10,pt=14,pb=26,lo=76,hi=100;
+  const x=i=>pl+i*(w-pl-pr)/11,y=v=>pt+(hi-v)/(hi-lo)*(h-pt-pb);
+  let g='';
+  [80,90,100].forEach(v=>{g+=`<line x1="${pl}" x2="${w-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(16,42,80,.08)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" fill="#8193AB" font-size="10.5" font-family="JetBrains Mono">${v}%</text>`});
+  g+=`<line x1="${pl}" x2="${w-pr}" y1="${y(98)}" y2="${y(98)}" stroke="#178A55" stroke-dasharray="4 5" opacity=".75"/><text x="${w-pr}" y="${y(98)-7}" text-anchor="end" fill="#178A55" font-size="10.5" font-family="JetBrains Mono">meta 98%</text>`;
+  const pts=A.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  g+=`<polygon points="${pl},${y(lo)} ${pts} ${x(11)},${y(lo)}" fill="url(#ga)"/><polyline points="${pts}" fill="none" stroke="#2F6FB8" stroke-width="2.2" stroke-linejoin="round"/>`;
+  A.forEach((v,i)=>{g+=`<circle cx="${x(i)}" cy="${y(v)}" r="${i===6?5:3.5}" fill="${v<98?'#D4553F':'#fff'}" stroke="${v<98?'#fff':'#2F6FB8'}" stroke-width="1.6"/>`;
+    if(w>420||i%2===0)g+=`<text x="${x(i)}" y="${h-6}" text-anchor="middle" fill="#8193AB" font-size="10.5" font-family="JetBrains Mono">${M[i]}</text>`});
+  g+=`<text x="${x(6)+10}" y="${y(79.24)+4}" fill="#D4553F" font-size="11" font-weight="500" font-family="JetBrains Mono">79,2%</text>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63A4E0" stop-opacity=".3"/><stop offset="1" stop-color="#63A4E0" stop-opacity="0"/></linearGradient></defs>`+g;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* contadores */
+function count(el){const t=+el.dataset.count,s=el.dataset.suf||'';if(reduce){el.textContent=t+s;return}
+  const t0=performance.now();const f=now=>{const k=Math.min((now-t0)/1400,1),e=1-Math.pow(1-k,3);el.textContent=Math.round(t*e)+s;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* revelar ao rolar */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;el.classList.add('on');
+  el.querySelectorAll('[data-count]').forEach(count);
+  el.querySelectorAll('.f').forEach(f=>f.style.width=f.dataset.w+'%');
+  el.querySelectorAll('[data-h]').forEach(f=>f.style.height=f.dataset.h+'%');
+  io.unobserve(el)}),{threshold:.15});
+$$('.rv,.panel,.disc').forEach(el=>io.observe(el));
+$$('.hero [data-count]').forEach(el=>setTimeout(()=>count(el),300));
+
+/* linha do tempo e menu ativo */
+const tl=$('#tl'),tlf=$('#tlf'),secs=['resultados','define','measure','analyse','improve','control'].map(id=>document.getElementById(id)),links=$$('.links a');
+function onScroll(){const r=tl.getBoundingClientRect(),vh=innerHeight;const p=Math.min(Math.max((vh*.6-r.top)/r.height,0),1);tlf.style.height=(p*(r.height-12))+'px';
+  let cur=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<vh*.4)cur=i});links.forEach((a,i)=>a.classList.toggle('act',i===cur))}
+let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;onScroll()})},{passive:true});onScroll();
+
+/* gradiente de malha em WebGL, paleta clara */
+const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FS=`precision highp float;uniform vec2 u_res;uniform float u_t;uniform vec2 u_m;uniform vec3 c0,c1,c2,c3;uniform float u_z;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.02;a*=.5;}return v;}
+void main(){vec2 p=(gl_FragCoord.xy-.5*u_res)/u_res.y*u_z+u_m*.18;vec2 orb=vec2(cos(u_t),sin(u_t))*.55;
+vec2 q=vec2(fbm(p+orb),fbm(p+orb.yx+3.1));vec2 r=vec2(fbm(p+2.*q+orb*1.3+1.7),fbm(p+2.*q-orb+9.2));float f=fbm(p+1.8*r);
+float g=clamp((f-.22)/.56,0.,1.);float s=length(q);
+vec3 col=mix(c0,c1,smoothstep(0.,.45,g));col=mix(col,c2,smoothstep(.35,.78,g));col=mix(col,c3,smoothstep(.62,1.,g)*(.55+.45*s));
+col+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(col,1.);}`;
+const pal=['#F5F8FC','#DAEDFC','#9DC9F0','#4E8FD6'],hex=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255);
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=.5-e.clientY/innerHeight},{passive:true});
+function mesh(cv,zoom,phase){
+  const host=cv.parentElement,gl=cv.getContext('webgl',{antialias:false,alpha:false});
+  if(!gl){cv.remove();host.classList.add('nogl');return}
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){cv.remove();host.classList.add('nogl');return}
+  gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  const U=k=>gl.getUniformLocation(pr,k);['c0','c1','c2','c3'].forEach((k,i)=>gl.uniform3fv(U(k),hex(pal[i])));gl.uniform1f(U('u_z'),zoom);
+  const uR=U('u_res'),uT=U('u_t'),uM=U('u_m');let vis=false,sx=0,sy=0;
+  const size=()=>{const k=Math.min(devicePixelRatio,1.5)*.6;cv.width=Math.max(1,cv.clientWidth*k|0);cv.height=Math.max(1,cv.clientHeight*k|0);gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(uR,cv.width,cv.height)};
+  const mro=new ResizeObserver(size);mro.observe(cv);size();
+  const vio=new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis)requestAnimationFrame(fr)});vio.observe(cv);
+  function fr(now){if(!vis)return;sx+=(mx-sx)*.04;sy+=(my-sy)*.04;gl.uniform1f(uT,reduce?phase:now/1000*.06+phase);gl.uniform2f(uM,sx,sy);gl.drawArrays(gl.TRIANGLES,0,3);if(!cv.classList.contains('ready'))cv.classList.add('ready');if(!reduce)requestAnimationFrame(fr)}
+}
+mesh($('#mesh'),1.6,0);mesh($('#mesh2'),1.3,2.1);
+}
+</script>
+</body>
+</html>
